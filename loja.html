@@ -102,6 +102,7 @@
   .product-card{background:var(--navy2);border:1px solid var(--border);transition:all 0.3s;cursor:pointer;}
   .product-card:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,0.4);}
   .product-img{height:220px;background:var(--navy3);display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative;overflow:hidden;}
+  .product-img img{width:100%;height:100%;object-fit:cover;position:absolute;top:0;left:0;}
   .product-img::after{content:'';position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(to top,var(--navy2),transparent);}
   .stock-badge{position:absolute;top:10px;right:10px;background:rgba(14,26,46,0.9);border:1px solid var(--border);color:var(--muted);font-size:0.6rem;letter-spacing:1px;padding:3px 8px;text-transform:uppercase;z-index:1;}
   .stock-badge.low{border-color:rgba(239,68,68,0.4);color:#fca5a5;}
@@ -125,7 +126,8 @@
   .detail-back{background:none;border:none;color:var(--muted);font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Montserrat',sans-serif;margin-bottom:2rem;display:flex;align-items:center;gap:8px;transition:color 0.2s;}
   .detail-back:hover{color:var(--gold);}
   .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;}
-  .detail-img{background:var(--navy2);border:1px solid var(--border);height:400px;display:flex;align-items:center;justify-content:center;font-size:7rem;}
+  .detail-img{background:var(--navy2);border:1px solid var(--border);height:400px;display:flex;align-items:center;justify-content:center;font-size:7rem;overflow:hidden;}
+  .detail-img img{width:100%;height:100%;object-fit:cover;}
   .detail-category{font-size:0.6rem;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:1rem;}
   .detail-name{font-family:'Cormorant Garamond',serif;font-size:2.5rem;font-weight:300;letter-spacing:4px;text-transform:uppercase;margin-bottom:1rem;line-height:1.2;}
   .detail-price{font-family:'Cormorant Garamond',serif;font-size:2rem;color:var(--gold);margin-bottom:1.5rem;}
@@ -330,7 +332,13 @@
       </div>
       <div id="form-login">
         <div class="field"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com"></div>
-        <div class="field"><label>Senha</label><input type="password" id="login-pass" placeholder="••••••••"></div>
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label style="margin:0">Senha</label>
+            <span onclick="doForgotPassword()" style="font-size:0.72rem;color:var(--gold);cursor:pointer;letter-spacing:0.5px;opacity:0.85;text-decoration:underline">Esqueceu a senha?</span>
+          </div>
+          <input type="password" id="login-pass" placeholder="••••••••">
+        </div>
         <button class="btn-primary" onclick="doLogin()">Entrar</button>
         <div class="divider"><span class="divider-icon">✦</span></div>
         <button class="btn-google" onclick="doGoogleLogin()">
@@ -445,6 +453,8 @@
           <div><label class="form-label">Emoji</label><input class="form-input" id="p-emoji" placeholder="Ex: ⌚" maxlength="4"></div>
         </div>
         <div style="margin-top:0.75rem"><label class="form-label">Descrição</label><textarea class="form-input form-textarea" id="p-desc" placeholder="Descreva o produto..."></textarea></div>
+        <div style="margin-top:0.75rem"><label class="form-label">URL da foto</label><input class="form-input" id="p-image" placeholder="https://... (link direto da imagem)"></div>
+        <div style="font-size:0.7rem;color:var(--muted);margin-top:3px;margin-bottom:0.75rem">Suba a foto em imgbb.com e cole o "Direct link" aqui. Se vazio, usa o emoji.</div>
         <div class="form-row four" style="margin-top:0.75rem">
           <div><label class="form-label">Preço (R$)</label><input class="form-input" id="p-price" type="number" min="0" step="0.01" placeholder="0,00"></div>
           <div><label class="form-label">Estoque</label><input class="form-input" id="p-stock" type="number" min="0" placeholder="0"></div>
@@ -588,7 +598,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getDatabase, ref, push, set, get, remove, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -717,6 +727,18 @@ window.doGoogleLogin = async () => {
   } catch(e) { showAuthMsg('Erro ao entrar com Google. Tente novamente.','error'); }
 };
 
+window.doForgotPassword = async () => {
+  const email = document.getElementById('login-email').value.trim();
+  if (!email) { showAuthMsg('Digite seu e-mail no campo acima para redefinir a senha','error'); return; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showAuthMsg('E-mail de redefinição enviado! Verifique sua caixa de entrada.','success');
+  } catch(e) {
+    const m = {'auth/user-not-found':'E-mail não encontrado','auth/invalid-email':'E-mail inválido'};
+    showAuthMsg(m[e.code] || 'Erro ao enviar e-mail. Tente novamente.','error');
+  }
+};
+
 window.logout = async () => { await signOut(auth); cart=[]; saveCart(); goTo('auth'); };
 
 function showAuthMsg(text, type) {
@@ -778,7 +800,7 @@ function renderProducts() {
     const stockBadge = stock === 0 ? '<div class="stock-badge out">Esgotado</div>' : stock <= 3 ? `<div class="stock-badge low">Últimas ${stock}</div>` : '';
     return `
     <div class="product-card">
-      <div class="product-img" style="position:relative">${p.emoji||'👑'}${stockBadge}</div>
+      <div class="product-img" style="position:relative">${p.image?`<img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">`:''}<span style="display:${p.image?'none':''};">${p.emoji||'👑'}</span>${stockBadge}</div>
       <div class="product-info">
         <div class="product-category">${p.category||'Acessório'}</div>
         <div class="product-name">${p.name}</div>
@@ -800,7 +822,10 @@ window.viewProduct = (id) => {
   currentProduct = allProducts.find(p => p.id === id);
   if (!currentProduct) return;
   detailQty = 1;
-  document.getElementById('detail-img').textContent      = currentProduct.emoji || '👑';
+  const _di = document.getElementById('detail-img');
+  _di.innerHTML = currentProduct.image
+    ? `<img src="${currentProduct.image}" alt="${currentProduct.name}" style="width:100%;height:100%;object-fit:cover" onerror="this.replaceWith(document.createTextNode('${currentProduct.emoji||'👑'}'))">`
+    : (currentProduct.emoji || '👑');
   document.getElementById('detail-category').textContent = currentProduct.category || 'Acessório';
   document.getElementById('detail-name').textContent     = currentProduct.name;
   document.getElementById('detail-price').textContent    = `R$ ${parseFloat(currentProduct.price).toFixed(2)}`;
@@ -1199,13 +1224,14 @@ window.addProduct = async () => {
   const name   = document.getElementById('p-name').value.trim();
   const emoji  = document.getElementById('p-emoji').value.trim();
   const desc   = document.getElementById('p-desc').value.trim();
+  const image  = document.getElementById('p-image').value.trim();
   const price  = parseFloat(document.getElementById('p-price').value);
   const stock  = parseInt(document.getElementById('p-stock').value)||0;
   const weight = parseFloat(document.getElementById('p-weight').value)||0.5;
   const category = document.getElementById('p-cat').value.trim();
   if (!name||isNaN(price)||price<0) { showToast('Preencha nome e preço'); return; }
-  await set(push(ref(db,'products')), {name,emoji:emoji||'👑',desc,price,stock,weight,category,createdAt:Date.now()});
-  ['p-name','p-emoji','p-desc','p-price','p-stock','p-weight','p-cat'].forEach(id=>document.getElementById(id).value='');
+  await set(push(ref(db,'products')), {name,emoji:emoji||'👑',desc,image,price,stock,weight,category,createdAt:Date.now()});
+  ['p-name','p-emoji','p-desc','p-image','p-price','p-stock','p-weight','p-cat'].forEach(id=>document.getElementById(id).value='');
   showToast('Produto adicionado!'); loadAdmin();
 };
 
